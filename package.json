@@ -1,0 +1,25 @@
+{
+  "name": "neon-slots",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Neon Slots - play-money virtual-currency slot game platform",
+  "license": "SEE LICENSE IN LICENSE.md",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test:rtp": "node test-rtp.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "better-sqlite3": "^11.3.0",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "jsonwebtoken": "^9.0.2"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "allowScripts": {
+    "better-sqlite3@11.10.0": true
+  }
+}
