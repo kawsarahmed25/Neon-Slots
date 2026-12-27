@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Neon Slots</title>
+    <link rel="stylesheet" href="/css/main.css" />
+  </head>
+  <body>
+    <div class="page-shell">
+      <header class="topbar">
+        <div class="brand-wrap">
+          <div class="brand-mark">N</div>
+          <div>
+            <div class="brand-title">Neon Slots</div>
+            <div class="brand-subtitle">18+ virtual-currency casino</div>
+          </div>
+        </div>
+
+        <nav class="main-nav">
+          <button id="navLogin" class="nav-btn">Login</button>
+          <button id="navRegister" class="nav-btn accent">Register</button>
+        </nav>
+      </header>
+
+      <main class="lobby-layout">
+        <section class="hero-panel">
+          <div class="eyebrow">VIP arcade</div>
+          <h1>Spin the future.</h1>
+          <p>Play six unique neon slot experiences with virtual currency only.</p>
+          <div class="hero-actions">
+            <button id="heroPlay" class="primary-btn">Enter lobby</button>
+            <button id="heroCreate" class="secondary-btn">Create account</button>
+          </div>
+        </section>
+
+        <section id="gameGridPanel" class="game-grid-panel">
+          <div class="toolbar">
+            <input id="gameSearch" type="search" placeholder="Search game..." />
+          </div>
+          <div id="gameGrid" class="game-grid"></div>
+        </section>
+      </main>
+    </div>
+
+    <div id="ageGate" class="modal">
+      <div class="modal-card">
+        <div class="modal-header">
+          <span class="modal-badge">18+</span>
+          <h2>Responsible Play Notice</h2>
+        </div>
+        <p>Neon Slots is a virtual-currency gaming experience for adults aged 18 and over. No real-money wagering is involved.</p>
+        <label class="checkbox-row">
+          <input id="ageCheck" type="checkbox" />
+          <span>I confirm I am 18 or older.</span>
+        </label>
+        <button id="ageConfirm" class="primary-btn">Enter</button>
+      </div>
+    </div>
+
+    <script src="/js/auth.js"></script>
+    <script src="/js/lobby.js"></script>
+  </body>
+</html>

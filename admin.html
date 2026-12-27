@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Admin - Neon Slots</title>
+    <link rel="stylesheet" href="/css/main.css" />
+  </head>
+  <body class="admin-page">
+    <header class="topbar admin-topbar">
+      <div class="brand-wrap">
+        <div class="brand-mark">N</div>
+        <div>
+          <div class="brand-title">Neon Slots Admin</div>
+          <div class="brand-subtitle">Gaming operations panel</div>
+        </div>
+      </div>
+      <button id="logoutBtn" class="nav-btn accent">Logout</button>
+    </header>
+
+    <main class="admin-shell">
+      <section class="admin-block">
+        <h2>Player Accounts</h2>
+        <p id="playersStatus" role="status" aria-live="polite">Loading player accounts...</p>
+        <button class="nav-btn" type="button" data-retry="players" hidden>Retry</button>
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Username</th>
+              <th>Balance</th>
+              <th>Admin</th>
+            </tr>
+          </thead>
+          <tbody id="playersTable"></tbody>
+        </table>
+      </section>
+
+      <section class="admin-block">
+        <h2>Game Config</h2>
+        <p id="configsStatus" role="status" aria-live="polite">Loading game configurations...</p>
+        <button class="nav-btn" type="button" data-retry="configs" hidden>Retry</button>
+        <div id="configsTable"></div>
+      </section>
+
+      <section class="admin-block">
+        <h2>Recent Spins</h2>
+        <p id="spinsStatus" role="status" aria-live="polite">Loading recent spins...</p>
+        <button class="nav-btn" type="button" data-retry="spins" hidden>Retry</button>
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>User</th>
+              <th>Game</th>
+              <th>Bet</th>
+              <th>Win</th>
+            </tr>
+          </thead>
+          <tbody id="spinsTable"></tbody>
+        </table>
+      </section>
+    </main>
+
+    <script src="/js/auth.js"></script>
+    <script src="/js/admin.js"></script>
+  </body>
+</html>

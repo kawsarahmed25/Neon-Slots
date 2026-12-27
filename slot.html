@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Slot Machine - Neon Slots</title>
+    <link rel="stylesheet" href="/css/slot.css" />
+  </head>
+  <body>
+    <div class="slot-page">
+      <header class="slot-header">
+        <div>
+          <div class="eyebrow">Live Game</div>
+          <h1 id="gameTitle">Neon Slots</h1>
+        </div>
+        <div class="top-stats">
+          <div class="stat-box">
+            <span>Balance</span>
+            <strong id="balanceValue">0</strong>
+          </div>
+          <div class="stat-box">
+            <span>Last Win</span>
+            <strong id="lastWinValue">0</strong>
+          </div>
+        </div>
+      </header>
+
+      <main class="game-shell">
+        <aside class="control-panel">
+          <div class="panel-block">
+            <label for="betRange">Bet</label>
+            <input id="betRange" type="range" min="10" max="1000" step="10" value="50" />
+            <div class="bet-row">
+              <span id="betValue">50</span>
+              <button id="resetBalance" class="small-btn">Reset</button>
+            </div>
+          </div>
+
+          <div class="panel-block">
+            <label>Autoplay</label>
+            <div class="inline-toggle">
+              <input id="autoplayToggle" type="checkbox" />
+              <span>Enable</span>
+            </div>
+            <div class="autoplay-box">
+              <label>Stops after</label>
+              <input id="autoplayLimit" type="number" value="10" min="1" max="50" />
+            </div>
+          </div>
+
+          <div class="panel-block">
+            <label>Turbo</label>
+            <input id="turboMode" type="checkbox" />
+            <div class="toggle-text">Faster spin animations</div>
+          </div>
+
+          <div class="panel-block">
+            <label>Sound</label>
+            <input id="soundToggle" type="checkbox" checked />
+            <div class="toggle-text">Audio on</div>
+          </div>
+
+          <button id="spinBtn" class="primary-btn big">Spin</button>
+        </aside>
+
+        <section class="slot-area">
+          <div class="reel-frame">
+            <div class="reel" data-index="0"></div>
+            <div class="reel" data-index="1"></div>
+            <div class="reel" data-index="2"></div>
+            <div class="reel" data-index="3"></div>
+            <div class="reel" data-index="4"></div>
+          </div>
+          <div id="winBanner" class="win-banner">Ready to spin</div>
+        </section>
+      </main>
+    </div>
+
+    <script src="/js/auth.js"></script>
+    <script src="/js/slot.js"></script>
+  </body>
+</html>

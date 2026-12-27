@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Account - Neon Slots</title>
+    <link rel="stylesheet" href="/css/main.css" />
+  </head>
+  <body class="auth-page">
+    <div class="auth-card">
+      <div class="brand-mark">N</div>
+      <h1>Neon Slots</h1>
+      <p id="authSubtitle" class="auth-subtext">Sign in to your account</p>
+
+      <form id="loginForm" class="auth-form">
+        <label>
+          Username
+          <input id="loginUsername" type="text" maxlength="32" required />
+        </label>
+
+        <label>
+          Password
+          <input id="loginPassword" type="password" required />
+        </label>
+
+        <label id="ageVerifiedRow" class="checkbox-row" hidden>
+          <input id="ageVerified" type="checkbox" />
+          <span>I confirm I am 18 or older.</span>
+        </label>
+
+        <button id="authSubmit" type="submit" class="primary-btn wide">Login</button>
+      </form>
+
+      <div class="auth-switch">
+        <span id="authSwitchLabel">New here?</span>
+        <a id="authSwitchLink" href="/login?mode=register">Register</a>
+      </div>
+      <p id="authMessage" class="auth-message"></p>
+    </div>
+
+    <script src="/js/auth.js"></script>
+  </body>
+</html>
