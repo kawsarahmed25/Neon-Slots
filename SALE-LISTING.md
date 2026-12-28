@@ -30,7 +30,12 @@ from time to time, and the first load can take up to 1 minute.
 - 6 games with editable RTP and bet limits.
 - Player accounts: register, login, 18+ confirmation, bcrypt password hashing,
   signed login tokens.
-- Admin panel: players list, recent spins, game settings.
+- Admin panel: dashboard stats, players (credit/ban/delete), games (add/edit/delete), providers/engines (add external game providers), spins, and audit log.
+- Multi-provider game framework: register local or external game engines (Jili, PG Soft, etc.) with your own license/agreement. Play-money only.
+- Progressive Web App: installable on Android and iOS, offline shell, app-like feel.
+- SEO ready: meta tags, Open Graph, sitemap, robots.txt, structured data.
+- Optional admin 2FA (TOTP) via environment variable.
+- Mobile responsive layout.
 - Security: rate limits, login lockout, strict input checks, atomic spins, safe
   response headers.
 - RTP simulation test script.
@@ -46,7 +51,7 @@ Frontend is plain HTML, CSS, and JavaScript. Small footprint and easy to host.
 **Not included (please note)**
 
 - No real-money payments, wallet, or cash-out.
-- No third-party provider games (such as Jili or PG Soft).
+- No third-party provider games are bundled. The code includes a framework to add them with your own license/agreement.
 - No custom domain or hosting plan. The buyer hosts the app on their own
   server. The demo link is for review only and can be taken down at any time.
   WAF and DDoS protection are set up at the host (the guide shows the free

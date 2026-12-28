@@ -148,6 +148,8 @@ function bindLoginForm() {
   document.getElementById('authSubtitle').textContent = registerMode ? 'Create your virtual-currency account' : 'Sign in to your account';
   document.getElementById('authSubmit').textContent = registerMode ? 'Create account' : 'Login';
   document.getElementById('ageVerifiedRow').hidden = !registerMode;
+  const totpRow = document.getElementById('totpRow');
+  if (totpRow) totpRow.hidden = registerMode;
   document.getElementById('authSwitchLabel').textContent = registerMode ? 'Already have an account?' : 'New here?';
   const switchLink = document.getElementById('authSwitchLink');
   switchLink.textContent = registerMode ? 'Login' : 'Register';
@@ -158,6 +160,7 @@ function bindLoginForm() {
 
     const username = (usernameInput.value || '').trim();
     const password = passwordInput.value || '';
+    const totpCode = (document.getElementById('totpCode')?.value || '').trim();
 
     if (!username || !password) {
       showMessage(authMessage, 'Please enter both username and password.', true);
@@ -172,7 +175,7 @@ function bindLoginForm() {
 
       const data = await apiRequest(registerMode ? '/api/register' : '/api/login', {
         method: 'POST',
-        body: JSON.stringify(registerMode ? { username, password, ageVerified: true } : { username, password })
+        body: JSON.stringify(registerMode ? { username, password, ageVerified: true } : { username, password, totpCode })
       });
 
       setToken(data.token);

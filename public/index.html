@@ -3,8 +3,31 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Neon Slots</title>
+    <title>Neon Slots - Free Play-Money Virtual Currency Slot Games</title>
+    <meta name="description" content="Neon Slots is a free play-money virtual currency slot game platform. Spin six neon slot experiences for fun. 18+ only. No real-money wagering." />
+    <meta name="keywords" content="neon slots, virtual currency slot, play money casino, free slot games, browser slot machine" />
+    <meta name="theme-color" content="#00f0ff" />
+    <meta name="application-name" content="Neon Slots" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Neon Slots" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icons/icon.svg" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Neon Slots - Free Play-Money Virtual Currency Slot Games" />
+    <meta property="og:description" content="Spin six unique neon slot experiences with virtual currency only. 18+ only. No real-money wagering." />
+    <meta property="og:site_name" content="Neon Slots" />
+    <meta property="og:image" content="/icons/icon.svg" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="Neon Slots" />
+    <meta name="twitter:description" content="Free play-money virtual currency slot game platform. 18+ only." />
+    <link rel="canonical" href="/" />
     <link rel="stylesheet" href="/css/main.css" />
+    <script type="application/ld+json">
+      {"@context":"https://schema.org","@type":"WebApplication","name":"Neon Slots","description":"Free play-money virtual currency slot game platform","applicationCategory":"Game","operatingSystem":"Web, Android, iOS","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
+    </script>
   </head>
   <body>
     <div class="page-shell">
@@ -60,5 +83,10 @@
 
     <script src="/js/auth.js"></script>
     <script src="/js/lobby.js"></script>
+    <script>
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+      }
+    </script>
   </body>
 </html>

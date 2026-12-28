@@ -4,7 +4,13 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Admin - Neon Slots</title>
+    <meta name="theme-color" content="#00f0ff" />
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icons/icon.svg" />
     <link rel="stylesheet" href="/css/main.css" />
+    <link rel="stylesheet" href="/css/admin.css" />
   </head>
   <body class="admin-page">
     <header class="topbar admin-topbar">
@@ -12,57 +18,135 @@
         <div class="brand-mark">N</div>
         <div>
           <div class="brand-title">Neon Slots Admin</div>
-          <div class="brand-subtitle">Gaming operations panel</div>
+          <div class="brand-subtitle">Operations console</div>
         </div>
       </div>
-      <button id="logoutBtn" class="nav-btn accent">Logout</button>
+      <div class="admin-topbar-actions">
+        <span id="adminUserLabel" class="admin-user-label"></span>
+        <button id="logoutBtn" class="nav-btn accent">Logout</button>
+      </div>
     </header>
 
     <main class="admin-shell">
-      <section class="admin-block">
-        <h2>Player Accounts</h2>
-        <p id="playersStatus" role="status" aria-live="polite">Loading player accounts...</p>
-        <button class="nav-btn" type="button" data-retry="players" hidden>Retry</button>
-        <table>
-          <thead>
-            <tr>
-              <th>ID</th>
-              <th>Username</th>
-              <th>Balance</th>
-              <th>Admin</th>
-            </tr>
-          </thead>
-          <tbody id="playersTable"></tbody>
-        </table>
+      <nav class="admin-tabs" role="tablist">
+        <button class="admin-tab active" data-tab="dashboard">Dashboard</button>
+        <button class="admin-tab" data-tab="players">Players</button>
+        <button class="admin-tab" data-tab="games">Games</button>
+        <button class="admin-tab" data-tab="providers">Providers</button>
+        <button class="admin-tab" data-tab="spins">Spins</button>
+        <button class="admin-tab" data-tab="audit">Audit</button>
+      </nav>
+
+      <section id="tab-dashboard" class="admin-tabpanel active">
+        <div class="stats-grid">
+          <div class="stat-card"><div class="stat-label">Players</div><div class="stat-value" id="statPlayers">-</div></div>
+          <div class="stat-card"><div class="stat-label">Total spins</div><div class="stat-value" id="statSpins">-</div></div>
+          <div class="stat-card"><div class="stat-label">Total wagered</div><div class="stat-value" id="statWagered">-</div></div>
+          <div class="stat-card"><div class="stat-label">Total paid out</div><div class="stat-value" id="statPayout">-</div></div>
+          <div class="stat-card"><div class="stat-label">Active games</div><div class="stat-value" id="statGames">-</div></div>
+          <div class="stat-card"><div class="stat-label">Providers</div><div class="stat-value" id="statProviders">-</div></div>
+        </div>
+        <div class="admin-block">
+          <h2>Quick actions</h2>
+          <div class="quick-actions">
+            <button class="primary-btn" data-quick="players">Manage players</button>
+            <button class="primary-btn" data-quick="games">Manage games</button>
+            <button class="primary-btn" data-quick="providers">Manage providers</button>
+          </div>
+        </div>
       </section>
 
-      <section class="admin-block">
-        <h2>Game Config</h2>
-        <p id="configsStatus" role="status" aria-live="polite">Loading game configurations...</p>
-        <button class="nav-btn" type="button" data-retry="configs" hidden>Retry</button>
-        <div id="configsTable"></div>
+      <section id="tab-players" class="admin-tabpanel">
+        <div class="admin-block">
+          <h2>Player Accounts</h2>
+          <p id="playersStatus" role="status" aria-live="polite">Loading player accounts...</p>
+          <button class="nav-btn" type="button" data-retry="players" hidden>Retry</button>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>ID</th><th>Username</th><th>Balance</th><th>Admin</th><th>Actions</th></tr></thead>
+              <tbody id="playersTable"></tbody>
+            </table>
+          </div>
+        </div>
       </section>
 
-      <section class="admin-block">
-        <h2>Recent Spins</h2>
-        <p id="spinsStatus" role="status" aria-live="polite">Loading recent spins...</p>
-        <button class="nav-btn" type="button" data-retry="spins" hidden>Retry</button>
-        <table>
-          <thead>
-            <tr>
-              <th>ID</th>
-              <th>User</th>
-              <th>Game</th>
-              <th>Bet</th>
-              <th>Win</th>
-            </tr>
-          </thead>
-          <tbody id="spinsTable"></tbody>
-        </table>
+      <section id="tab-games" class="admin-tabpanel">
+        <div class="admin-block">
+          <h2>Game Config</h2>
+          <p id="configsStatus" role="status" aria-live="polite">Loading game configurations...</p>
+          <button class="nav-btn" type="button" data-retry="configs" hidden>Retry</button>
+          <div id="configsTable"></div>
+          <h3>Add new game</h3>
+          <form id="addGameForm" class="inline-form">
+            <input name="game_id" placeholder="game-id" required />
+            <input name="name" placeholder="Display name" required />
+            <input name="provider_id" placeholder="provider id (default local)" />
+            <input name="rtp" type="number" step="0.1" placeholder="RTP" value="96" />
+            <input name="minBet" type="number" placeholder="Min bet" value="10" />
+            <input name="maxBet" type="number" placeholder="Max bet" value="1000" />
+            <input name="accent" placeholder="#00f0ff" value="#00f0ff" />
+            <button class="primary-btn" type="submit">Add game</button>
+          </form>
+        </div>
+      </section>
+
+      <section id="tab-providers" class="admin-tabpanel">
+        <div class="admin-block">
+          <h2>Game Providers / Engines</h2>
+          <p class="hint">Register game providers or external engines. External providers require your own license/agreement. Play-money only.</p>
+          <p id="providersStatus" role="status" aria-live="polite">Loading providers...</p>
+          <button class="nav-btn" type="button" data-retry="providers" hidden>Retry</button>
+          <div id="providersTable"></div>
+          <h3>Add provider</h3>
+          <form id="addProviderForm" class="inline-form">
+            <input name="provider_id" placeholder="provider-id" required />
+            <input name="name" placeholder="Provider name" required />
+            <select name="type">
+              <option value="local">Local engine</option>
+              <option value="external">External (iframe/API)</option>
+            </select>
+            <input name="launch_url" placeholder="Launch URL (external only)" />
+            <label class="checkbox-row"><input name="enabled" type="checkbox" checked /> Enabled</label>
+            <button class="primary-btn" type="submit">Add provider</button>
+          </form>
+        </div>
+      </section>
+
+      <section id="tab-spins" class="admin-tabpanel">
+        <div class="admin-block">
+          <h2>Recent Spins</h2>
+          <p id="spinsStatus" role="status" aria-live="polite">Loading recent spins...</p>
+          <button class="nav-btn" type="button" data-retry="spins" hidden>Retry</button>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>ID</th><th>User</th><th>Game</th><th>Bet</th><th>Win</th><th>Time</th></tr></thead>
+              <tbody id="spinsTable"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="tab-audit" class="admin-tabpanel">
+        <div class="admin-block">
+          <h2>Audit Log</h2>
+          <p id="auditStatus" role="status" aria-live="polite">Loading audit log...</p>
+          <button class="nav-btn" type="button" data-retry="audit" hidden>Retry</button>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Details</th></tr></thead>
+              <tbody id="auditTable"></tbody>
+            </table>
+          </div>
+        </div>
       </section>
     </main>
 
     <script src="/js/auth.js"></script>
     <script src="/js/admin.js"></script>
+    <script>
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+      }
+    </script>
   </body>
 </html>

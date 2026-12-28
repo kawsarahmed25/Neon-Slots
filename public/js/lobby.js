@@ -42,6 +42,7 @@ function renderGames() {
       <div class="game-meta">
         <h3>${escapeHtml(game.name)}</h3>
         <span class="chip">RTP ${game.rtp}</span>
+        <span class="chip provider-chip">${escapeHtml(game.provider_name || 'Local')}</span>
       </div>
       <p>${escapeHtml(game.description || 'Neon slot adventure')}</p>
       <div class="game-stats">

@@ -1,0 +1,32 @@
+.admin-page { min-height: 100vh; }
+.admin-topbar-actions { display: flex; align-items: center; gap: 12px; }
+.admin-user-label { color: var(--muted); font-size: 0.85rem; }
+.admin-shell { max-width: 1200px; margin: 0 auto; padding: 16px 18px 40px; }
+.admin-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 8px; }
+.admin-tab { background: transparent; border: 1px solid rgba(255,255,255,0.12); color: var(--muted); padding: 8px 14px; border-radius: 10px; }
+.admin-tab.active { background: linear-gradient(135deg, var(--neon-cyan), var(--neon-pink)); color: var(--bg); border-color: transparent; font-weight: 700; }
+.admin-tabpanel { display: none; }
+.admin-tabpanel.active { display: block; }
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 20px; }
+.stat-card { background: var(--panel); border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; padding: 16px; box-shadow: 0 0 18px rgba(0,240,255,0.08); }
+.stat-label { color: var(--muted); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; }
+.stat-value { font-size: 1.6rem; font-weight: 800; margin-top: 6px; color: var(--neon-cyan); }
+.admin-block { background: var(--panel); border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; padding: 18px; margin-bottom: 16px; }
+.admin-block h2 { margin-top: 0; }
+.admin-block h3 { margin-top: 16px; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 8px 10px; border-bottom: 1px solid rgba(255,255,255,0.06); text-align: left; font-size: 0.88rem; }
+th { color: var(--muted); font-weight: 600; }
+.inline-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+.inline-form input, .inline-form select { background: var(--panel-strong); border: 1px solid rgba(255,255,255,0.12); color: var(--text); padding: 8px 10px; border-radius: 8px; }
+.quick-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.config-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.06); }
+.config-row input { background: var(--panel-strong); border: 1px solid rgba(255,255,255,0.12); color: var(--text); padding: 6px 8px; border-radius: 8px; width: 110px; }
+.config-row input[disabled] { opacity: 0.7; }
+.hint { color: var(--muted); font-size: 0.85rem; }
+@media (max-width: 640px) {
+  .admin-tabs { gap: 4px; }
+  .admin-tab { padding: 6px 10px; font-size: 0.8rem; }
+  .stat-value { font-size: 1.3rem; }
+}

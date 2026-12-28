@@ -71,12 +71,27 @@ function playTone() {
   oscillator.stop(ctx.currentTime + 0.08);
 }
 
+function renderExternalGame(game) {
+  const slotArea = document.querySelector('.slot-area');
+  if (!slotArea) return;
+  slotArea.innerHTML = `<div class="external-game-wrap">
+    <p class="hint">This game runs on an external engine. Play-money only.</p>
+    <iframe src="${game.launch_url || ''}" title="${game.name}" class="external-game-frame" allowfullscreen></iframe>
+  </div>`;
+  const controls = document.querySelector('.control-panel');
+  if (controls) controls.style.display = 'none';
+}
+
 async function loadGameConfig() {
   try {
     const { games } = await apiRequest('/api/games');
     const selected = games.find((game) => game.id === state.currentGameId) || games[0];
     state.currentGameConfig = selected;
     document.getElementById('gameTitle').textContent = selected.name;
+    if (selected.provider_type === 'external') {
+      renderExternalGame(selected);
+      return;
+    }
     const betRange = document.getElementById('betRange');
     betRange.min = selected.minBet;
     betRange.max = selected.maxBet;

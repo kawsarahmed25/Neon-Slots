@@ -3,7 +3,7 @@
 require('dotenv').config();
 
 const path = require('path');
-const { randomBytes } = require('crypto');
+const { randomBytes, createHmac } = require('crypto');
 const express = require('express');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
@@ -27,6 +27,7 @@ const JWT_SECRET = configuredJwtSecret || randomBytes(48).toString('hex');
 const JWT_ISSUER = 'neon-slots';
 const JWT_ALGORITHM = 'HS256';
 const JWT_TTL = '7d';
+const ADMIN_TOTP_SECRET = (process.env.ADMIN_TOTP_SECRET || '').trim();
 
 if (!configuredJwtSecret) {
   console.warn('JWT_SECRET is not configured; generated an ephemeral secret for this server session.');
@@ -42,7 +43,7 @@ app.use(express.json({ limit: '16kb' }));
 app.use((req, res, next) => {
   res.setHeader(
     'Content-Security-Policy',
-    "default-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'"
+    "default-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-src 'self' https:"
   );
   res.setHeader('Referrer-Policy', 'no-referrer');
   res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -86,31 +87,16 @@ function createRateLimiter({ windowMs, max, keyPrefix, message }) {
 }
 
 const apiLimiter = createRateLimiter({ windowMs: 60_000, max: 300, keyPrefix: 'api' });
-const authLimiter = createRateLimiter({
-  windowMs: 15 * 60_000,
-  max: 30,
-  keyPrefix: 'auth',
-  message: 'Too many login attempts. Try again later.'
-});
-const spinLimiter = createRateLimiter({
-  windowMs: 60_000,
-  max: 400,
-  keyPrefix: 'spin',
-  message: 'Too many spins. Please slow down.'
-});
-const resetLimiter = createRateLimiter({
-  windowMs: 60_000,
-  max: 10,
-  keyPrefix: 'reset',
-  message: 'Too many reset requests. Please slow down.'
-});
+const authLimiter = createRateLimiter({ windowMs: 15 * 60_000, max: 30, keyPrefix: 'auth', message: 'Too many login attempts. Try again later.' });
+const spinLimiter = createRateLimiter({ windowMs: 60_000, max: 400, keyPrefix: 'spin', message: 'Too many spins. Please slow down.' });
+const resetLimiter = createRateLimiter({ windowMs: 60_000, max: 10, keyPrefix: 'reset', message: 'Too many reset requests. Please slow down.' });
 
 app.use('/api', apiLimiter);
 app.use('/api', (req, res, next) => {
   res.setHeader('Cache-Control', 'no-store');
   next();
 });
-app.use(express.static(path.join(__dirname, 'public'), { dotfiles: 'deny' }));
+app.use(express.static(path.join(__dirname, 'public'), { dotfiles: 'deny', index: false }));
 
 // --- Login brute-force lockout ----------------------------------------------
 const loginFailures = new Map();
@@ -146,14 +132,9 @@ function authRequired(req, res, next) {
   }
 
   try {
-    const payload = jwt.verify(token, JWT_SECRET, {
-      algorithms: [JWT_ALGORITHM],
-      issuer: JWT_ISSUER
-    });
-    // Re-check the account on every request so a deleted user or demoted admin
-    // loses access immediately instead of waiting for the token to expire.
-    const user = db.prepare('SELECT id, username, is_admin FROM users WHERE id = ?').get(payload.id);
-    if (!user) {
+    const payload = jwt.verify(token, JWT_SECRET, { algorithms: [JWT_ALGORITHM], issuer: JWT_ISSUER });
+    const user = db.prepare('SELECT id, username, is_admin, banned FROM users WHERE id = ?').get(payload.id);
+    if (!user || user.banned === 1) {
       return res.status(401).json({ error: 'Invalid token' });
     }
     req.user = user;
@@ -170,8 +151,58 @@ function adminRequired(req, res, next) {
   return next();
 }
 
+// --- Audit logging ----------------------------------------------------------
+function audit(actor, action, target, details) {
+  try {
+    db.prepare(
+      'INSERT INTO audit_log (actor_user_id, actor_username, action, target, details) VALUES (?, ?, ?, ?, ?)'
+    ).run(actor ? actor.id : null, actor ? actor.username : null, action, target || null, details ? JSON.stringify(details) : null);
+  } catch (e) {
+    console.error('audit failed', e);
+  }
+}
+
+// --- TOTP (optional admin 2FA) --------------------------------------------
+function base32Decode(input) {
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  let bits = 0, value = 0, output = '';
+  for (let i = 0; i < input.length; i++) {
+    const idx = alphabet.indexOf(input[i].toUpperCase());
+    if (idx === -1) continue;
+    value = (value << 5) | idx;
+    bits += 5;
+    if (bits >= 8) {
+      output += String.fromCharCode((value >>> (bits - 8)) & 0xff);
+      bits -= 8;
+    }
+  }
+  return output;
+}
+
+function verifyTotp(secret, code) {
+  if (!secret || !code) return false;
+  const key = base32Decode(secret.replace(/\s+/g, ''));
+  if (!key) return false;
+  const now = Math.floor(Date.now() / 1000 / 30);
+  for (let w = -1; w <= 1; w++) {
+    const counter = now + w;
+    const buf = Buffer.alloc(8);
+    buf.writeBigInt64BE(BigInt(counter));
+    const hmac = createHmac('sha1', key).update(buf).digest();
+    const offset = hmac[hmac.length - 1] & 0x0f;
+    const value = ((hmac[offset] & 0x7f) << 24) | ((hmac[offset + 1] & 0xff) << 16) | ((hmac[offset + 2] & 0xff) << 8) | (hmac[offset + 3] & 0xff);
+    const otp = String(value % 1000000).padStart(6, '0');
+    if (otp === String(code).trim()) return true;
+  }
+  return false;
+}
+
 app.get('/health', (req, res) => {
-  res.json({ ok: true, status: 'running' });
+  res.json({ ok: true, status: 'running', version: '2.0.0' });
+});
+
+app.get('/security.txt', (req, res) => {
+  res.type('text/plain').send('Contact: mailto:ahmedtechzone1@gmail.com\nPreferred-Languages: en, bn\n');
 });
 
 // --- Registration & login ---------------------------------------------------
@@ -189,7 +220,6 @@ app.post('/api/register', authLimiter, (req, res) => {
   if (password.length < 8) {
     return res.status(400).json({ error: 'Password must be at least 8 characters' });
   }
-
   if (password.length > 128) {
     return res.status(400).json({ error: 'Password is too long' });
   }
@@ -219,7 +249,7 @@ app.post('/api/register', authLimiter, (req, res) => {
 });
 
 app.post('/api/login', authLimiter, (req, res) => {
-  const { username, password } = req.body || {};
+  const { username, password, totpCode } = req.body || {};
   if (typeof username !== 'string' || typeof password !== 'string') {
     return res.status(400).json({ error: 'Username and password required' });
   }
@@ -235,7 +265,7 @@ app.post('/api/login', authLimiter, (req, res) => {
   const user = db.prepare('SELECT * FROM users WHERE username = ?').get(username);
   const allowed = user ? bcrypt.compareSync(password, user.password_hash) : false;
 
-  if (!allowed) {
+  if (!allowed || (user && user.banned === 1)) {
     const current = failure && !failure.lockedUntil ? failure : { count: 0, lockedUntil: 0 };
     current.count += 1;
     if (current.count >= MAX_LOGIN_FAILURES) {
@@ -243,6 +273,13 @@ app.post('/api/login', authLimiter, (req, res) => {
     }
     loginFailures.set(key, current);
     return res.status(401).json({ error: 'Invalid credentials' });
+  }
+
+  // Optional TOTP for admins.
+  if (user.is_admin === 1 && ADMIN_TOTP_SECRET) {
+    if (!verifyTotp(ADMIN_TOTP_SECRET, totpCode)) {
+      return res.status(401).json({ error: 'Invalid or missing 2FA code' });
+    }
   }
 
   loginFailures.delete(key);
@@ -262,28 +299,49 @@ app.get('/api/me', authRequired, (req, res) => {
 
 app.post('/api/reset-balance', authRequired, resetLimiter, (req, res) => {
   db.prepare('UPDATE users SET balance = 10000 WHERE id = ?').run(req.user.id);
+  audit(req.user, 'reset-balance', `user:${req.user.id}`, null);
   return res.json({ balance: 10000 });
 });
 
-// --- Games & spinning -------------------------------------------------------
-const gameDefsById = new Map(GAME_DEFS.map((game) => [game.id, game]));
+// --- Providers & games ------------------------------------------------------
+app.get('/api/providers', (req, res) => {
+  const providers = db.prepare('SELECT provider_id, name, type, enabled FROM providers WHERE enabled = 1 ORDER BY name ASC').all();
+  return res.json({ providers });
+});
 
 app.get('/api/games', (req, res) => {
-  const configs = db.prepare('SELECT * FROM game_configs ORDER BY game_id ASC').all();
+  const configs = db.prepare('SELECT * FROM game_configs WHERE enabled = 1 ORDER BY game_id ASC').all();
+  const providers = new Map(db.prepare('SELECT * FROM providers').all().map((p) => [p.provider_id, p]));
   const games = configs.map((game) => {
-    const def = gameDefsById.get(game.game_id);
+    const def = GAME_DEFS.find((g) => g.id === game.game_id);
+    const provider = providers.get(game.provider_id || 'local');
     return {
       id: game.game_id,
       game_id: game.game_id,
-      name: def ? def.name : game.game_id.replace(/-/g, ' ').replace(/\b\w/g, (match) => match.toUpperCase()),
-      description: def ? def.description : 'Neon slot adventure',
+      name: game.name || (def ? def.name : game.game_id.replace(/-/g, ' ').replace(/\b\w/g, (m) => m.toUpperCase())),
+      description: game.description || (def ? def.description : 'Neon slot adventure'),
       rtp: game.rtp,
       minBet: game.min_bet,
       maxBet: game.max_bet,
-      accent: def ? def.accent : '#00f0ff'
+      accent: game.accent || (def ? def.accent : '#00f0ff'),
+      provider_id: game.provider_id || 'local',
+      provider_name: provider ? provider.name : 'Local Neon Engine',
+      provider_type: provider ? provider.type : 'local',
+      launch_url: provider ? provider.launch_url : null
     };
   });
   return res.json({ games });
+});
+
+app.get('/api/games/:id/launch', authRequired, (req, res) => {
+  const config = db.prepare('SELECT * FROM game_configs WHERE game_id = ? AND enabled = 1').get(req.params.id);
+  if (!config) return res.status(404).json({ error: 'Game not found' });
+  const provider = db.prepare('SELECT * FROM providers WHERE provider_id = ?').get(config.provider_id || 'local');
+  if (!provider || provider.enabled !== 1) return res.status(404).json({ error: 'Provider disabled' });
+  if (provider.type === 'external' && provider.launch_url) {
+    return res.json({ type: 'external', launch_url: provider.launch_url, game_id: config.game_id });
+  }
+  return res.json({ type: 'local', game_id: config.game_id });
 });
 
 app.post('/api/spin', authRequired, spinLimiter, (req, res) => {
@@ -293,14 +351,17 @@ app.post('/api/spin', authRequired, spinLimiter, (req, res) => {
   if (typeof gameId !== 'string' || !gameId) {
     return res.status(400).json({ error: 'gameId required' });
   }
-
   if (!Number.isInteger(betValue) || betValue <= 0) {
     return res.status(400).json({ error: 'Invalid bet' });
   }
 
-  const config = db.prepare('SELECT * FROM game_configs WHERE game_id = ?').get(gameId);
+  const config = db.prepare('SELECT * FROM game_configs WHERE game_id = ? AND enabled = 1').get(gameId);
   if (!config) {
     return res.status(404).json({ error: 'Game not found' });
+  }
+  const provider = db.prepare('SELECT * FROM providers WHERE provider_id = ?').get(config.provider_id || 'local');
+  if (provider && provider.type === 'external') {
+    return res.status(400).json({ error: 'This game is provided by an external engine and cannot be spun locally.' });
   }
 
   if (betValue < config.min_bet || betValue > config.max_bet) {
@@ -309,8 +370,8 @@ app.post('/api/spin', authRequired, spinLimiter, (req, res) => {
 
   try {
     const outcome = db.transaction(() => {
-      const user = db.prepare('SELECT id, balance FROM users WHERE id = ?').get(req.user.id);
-      if (!user) {
+      const user = db.prepare('SELECT id, balance, banned FROM users WHERE id = ?').get(req.user.id);
+      if (!user || user.banned === 1) {
         const error = new Error('Not authenticated');
         error.status = 401;
         throw error;
@@ -360,14 +421,67 @@ app.get('/api/history', authRequired, (req, res) => {
   return res.json({ history });
 });
 
-// --- Admin ------------------------------------------------------------------
+// --- Admin: dashboard stats -----------------------------------------------
+app.get('/api/admin/dashboard', authRequired, adminRequired, (req, res) => {
+  const players = db.prepare('SELECT COUNT(*) AS c FROM users').get().c;
+  const spins = db.prepare('SELECT COUNT(*) AS c FROM spin_logs').get().c;
+  const wagered = db.prepare('SELECT COALESCE(SUM(bet),0) AS s FROM spin_logs').get().s;
+  const payout = db.prepare('SELECT COALESCE(SUM(win),0) AS s FROM spin_logs').get().s;
+  const games = db.prepare('SELECT COUNT(*) AS c FROM game_configs WHERE enabled = 1').get().c;
+  const providers = db.prepare('SELECT COUNT(*) AS c FROM providers WHERE enabled = 1').get().c;
+  return res.json({ players, spins, wagered, payout, games, providers });
+});
+
+// --- Admin: players ---------------------------------------------------------
 app.get('/api/admin/players', authRequired, adminRequired, (req, res) => {
   const players = db.prepare(
-    'SELECT id, username, balance, is_admin, created_at FROM users ORDER BY id DESC'
+    'SELECT id, username, balance, is_admin, banned, created_at FROM users ORDER BY id DESC'
   ).all();
   return res.json({ players });
 });
 
+app.post('/api/admin/players/:id/credit', authRequired, adminRequired, (req, res) => {
+  const id = Number(req.params.id);
+  const amount = Number(req.body && req.body.amount);
+  if (!Number.isInteger(amount)) {
+    return res.status(400).json({ error: 'amount must be an integer' });
+  }
+  const user = db.prepare('SELECT id, username, balance FROM users WHERE id = ?').get(id);
+  if (!user) return res.status(404).json({ error: 'Player not found' });
+  const newBalance = user.balance + amount;
+  if (newBalance < 0) return res.status(400).json({ error: 'Balance cannot go negative' });
+  db.prepare('UPDATE users SET balance = ? WHERE id = ?').run(newBalance, id);
+  audit(req.user, 'credit-player', `user:${id}`, { username: user.username, amount, newBalance });
+  return res.json({ ok: true, balance: newBalance });
+});
+
+app.post('/api/admin/players/:id/ban', authRequired, adminRequired, (req, res) => {
+  const id = Number(req.params.id);
+  const banned = req.body && req.body.banned ? 1 : 0;
+  const user = db.prepare('SELECT id, username FROM users WHERE id = ?').get(id);
+  if (!user) return res.status(404).json({ error: 'Player not found' });
+  if (user.username === (process.env.ADMIN_USER || 'admin')) {
+    return res.status(400).json({ error: 'Cannot ban the bootstrap admin' });
+  }
+  db.prepare('UPDATE users SET banned = ? WHERE id = ?').run(banned, id);
+  audit(req.user, banned ? 'ban-player' : 'unban-player', `user:${id}`, { username: user.username });
+  return res.json({ ok: true });
+});
+
+app.delete('/api/admin/players/:id', authRequired, adminRequired, (req, res) => {
+  const id = Number(req.params.id);
+  const user = db.prepare('SELECT id, username FROM users WHERE id = ?').get(id);
+  if (!user) return res.status(404).json({ error: 'Player not found' });
+  if (user.username === (process.env.ADMIN_USER || 'admin')) {
+    return res.status(400).json({ error: 'Cannot delete the bootstrap admin' });
+  }
+  db.prepare('DELETE FROM spin_logs WHERE user_id = ?').run(id);
+  db.prepare('DELETE FROM users WHERE id = ?').run(id);
+  audit(req.user, 'delete-player', `user:${id}`, { username: user.username });
+  return res.json({ ok: true });
+});
+
+// --- Admin: spins -----------------------------------------------------------
 app.get('/api/admin/spins', authRequired, adminRequired, (req, res) => {
   const limit = Math.min(Number.parseInt(req.query.limit, 10) || 100, 500);
   const spins = db.prepare(`
@@ -377,25 +491,30 @@ app.get('/api/admin/spins', authRequired, adminRequired, (req, res) => {
     ORDER BY s.id DESC
     LIMIT ?
   `).all(limit);
-
   return res.json({ spins });
 });
 
+// --- Admin: configs ---------------------------------------------------------
 app.get('/api/admin/configs', authRequired, adminRequired, (req, res) => {
   const configs = db.prepare('SELECT * FROM game_configs ORDER BY game_id ASC').all();
   return res.json({
     configs: configs.map((cfg) => ({
       id: cfg.game_id,
       game_id: cfg.game_id,
+      provider_id: cfg.provider_id,
+      name: cfg.name,
+      description: cfg.description,
       rtp: cfg.rtp,
       minBet: cfg.min_bet,
-      maxBet: cfg.max_bet
+      maxBet: cfg.max_bet,
+      accent: cfg.accent,
+      enabled: cfg.enabled
     }))
   });
 });
 
 app.post('/api/admin/configs', authRequired, adminRequired, (req, res) => {
-  const { gameId, rtp, minBet, maxBet } = req.body || {};
+  const { gameId, rtp, minBet, maxBet, enabled, name, description, accent, providerId } = req.body || {};
 
   if (typeof gameId !== 'string' || !gameId) {
     return res.status(400).json({ error: 'gameId required' });
@@ -408,11 +527,9 @@ app.post('/api/admin/configs', authRequired, adminRequired, (req, res) => {
   if (!Number.isFinite(rtpValue) || rtpValue < 50 || rtpValue > 99) {
     return res.status(400).json({ error: 'RTP must be between 50 and 99' });
   }
-
   if (!Number.isFinite(minValue) || minValue < 1) {
     return res.status(400).json({ error: 'minBet must be >= 1' });
   }
-
   if (!Number.isFinite(maxValue) || maxValue < minValue) {
     return res.status(400).json({ error: 'maxBet must be >= minBet' });
   }
@@ -422,10 +539,109 @@ app.post('/api/admin/configs', authRequired, adminRequired, (req, res) => {
     return res.status(404).json({ error: 'Game not found' });
   }
 
-  db.prepare('UPDATE game_configs SET rtp = ?, min_bet = ?, max_bet = ? WHERE game_id = ?')
-    .run(rtpValue, minValue, maxValue, gameId);
+  db.prepare(
+    `UPDATE game_configs SET rtp = ?, min_bet = ?, max_bet = ?, enabled = ?,
+      name = COALESCE(?, name), description = COALESCE(?, description),
+      accent = COALESCE(?, accent), provider_id = COALESCE(?, provider_id) WHERE game_id = ?`
+  ).run(rtpValue, minValue, maxValue, enabled === false ? 0 : 1, name || null, description || null, accent || null, providerId || null, gameId);
 
+  audit(req.user, 'update-game', `game:${gameId}`, { rtp: rtpValue, minBet: minValue, maxBet: maxValue, enabled: enabled !== false });
   return res.json({ ok: true });
+});
+
+app.post('/api/admin/games', authRequired, adminRequired, (req, res) => {
+  const { gameId, name, providerId, rtp, minBet, maxBet, accent, description } = req.body || {};
+  if (typeof gameId !== 'string' || !/^[a-zA-Z0-9_.-]{2,64}$/.test(gameId)) {
+    return res.status(400).json({ error: 'Invalid gameId' });
+  }
+  const exists = db.prepare('SELECT game_id FROM game_configs WHERE game_id = ?').get(gameId);
+  if (exists) return res.status(409).json({ error: 'Game already exists' });
+
+  const provider = db.prepare('SELECT provider_id FROM providers WHERE provider_id = ?').get(providerId || 'local');
+  if (!provider) return res.status(400).json({ error: 'Unknown provider' });
+
+  const rtpValue = Number.isFinite(Number(rtp)) ? Number(rtp) : 96;
+  const minValue = Number.isFinite(Number(minBet)) ? Number(minBet) : 10;
+  const maxValue = Number.isFinite(Number(maxBet)) ? Number(maxBet) : 1000;
+
+  db.prepare(
+    `INSERT INTO game_configs (game_id, rtp, min_bet, max_bet, provider_id, name, description, accent, enabled)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)`
+  ).run(gameId, rtpValue, minValue, maxValue, providerId || 'local', name || gameId, description || 'Neon slot adventure', accent || '#00f0ff');
+
+  audit(req.user, 'create-game', `game:${gameId}`, { providerId: providerId || 'local' });
+  return res.json({ ok: true });
+});
+
+app.delete('/api/admin/games/:id', authRequired, adminRequired, (req, res) => {
+  const id = req.params.id;
+  const exists = db.prepare('SELECT game_id FROM game_configs WHERE game_id = ?').get(id);
+  if (!exists) return res.status(404).json({ error: 'Game not found' });
+  db.prepare('DELETE FROM game_configs WHERE game_id = ?').run(id);
+  audit(req.user, 'delete-game', `game:${id}`, null);
+  return res.json({ ok: true });
+});
+
+// --- Admin: providers -------------------------------------------------------
+app.get('/api/admin/providers', authRequired, adminRequired, (req, res) => {
+  const providers = db.prepare('SELECT * FROM providers ORDER BY name ASC').all();
+  return res.json({ providers });
+});
+
+app.post('/api/admin/providers', authRequired, adminRequired, (req, res) => {
+  const { providerId, name, type, launchUrl, enabled } = req.body || {};
+  if (typeof providerId !== 'string' || !/^[a-zA-Z0-9_.-]{2,64}$/.test(providerId)) {
+    return res.status(400).json({ error: 'Invalid providerId' });
+  }
+  if (typeof name !== 'string' || !name.trim()) {
+    return res.status(400).json({ error: 'name required' });
+  }
+  const ptype = type === 'external' ? 'external' : 'local';
+  if (ptype === 'external' && (!launchUrl || typeof launchUrl !== 'string')) {
+    return res.status(400).json({ error: 'launchUrl required for external providers' });
+  }
+  const exists = db.prepare('SELECT provider_id FROM providers WHERE provider_id = ?').get(providerId);
+  if (exists) return res.status(409).json({ error: 'Provider already exists' });
+
+  db.prepare(
+    'INSERT INTO providers (provider_id, name, type, launch_url, enabled) VALUES (?, ?, ?, ?, ?)'
+  ).run(providerId, name.trim(), ptype, ptype === 'external' ? launchUrl.trim() : null, enabled === false ? 0 : 1);
+
+  audit(req.user, 'create-provider', `provider:${providerId}`, { type: ptype });
+  return res.json({ ok: true });
+});
+
+app.post('/api/admin/providers/:id', authRequired, adminRequired, (req, res) => {
+  const id = req.params.id;
+  const { name, type, launchUrl, enabled } = req.body || {};
+  const exists = db.prepare('SELECT provider_id FROM providers WHERE provider_id = ?').get(id);
+  if (!exists) return res.status(404).json({ error: 'Provider not found' });
+
+  const ptype = type === 'external' ? 'external' : (type === 'local' ? 'local' : null);
+  db.prepare(
+    `UPDATE providers SET name = COALESCE(?, name), type = COALESCE(?, type),
+      launch_url = ?, enabled = COALESCE(?, enabled) WHERE provider_id = ?`
+  ).run(name || null, ptype, (launchUrl === undefined ? db.prepare('SELECT launch_url FROM providers WHERE provider_id = ?').get(id).launch_url : (launchUrl || null)), (enabled === undefined ? null : (enabled ? 1 : 0)), id);
+
+  audit(req.user, 'update-provider', `provider:${id}`, { enabled });
+  return res.json({ ok: true });
+});
+
+app.delete('/api/admin/providers/:id', authRequired, adminRequired, (req, res) => {
+  const id = req.params.id;
+  if (id === 'local') return res.status(400).json({ error: 'Cannot delete the local provider' });
+  const inUse = db.prepare('SELECT COUNT(*) AS c FROM game_configs WHERE provider_id = ?').get(id).c;
+  if (inUse > 0) return res.status(400).json({ error: 'Provider is in use by games' });
+  db.prepare('DELETE FROM providers WHERE provider_id = ?').run(id);
+  audit(req.user, 'delete-provider', `provider:${id}`, null);
+  return res.json({ ok: true });
+});
+
+// --- Admin: audit log -------------------------------------------------------
+app.get('/api/admin/audit', authRequired, adminRequired, (req, res) => {
+  const limit = Math.min(Number.parseInt(req.query.limit, 10) || 100, 500);
+  const rows = db.prepare('SELECT * FROM audit_log ORDER BY id DESC LIMIT ?').all(limit);
+  return res.json({ audit: rows });
 });
 
 // --- Pages ------------------------------------------------------------------
@@ -450,7 +666,6 @@ app.use((req, res) => {
   res.status(404).json({ error: 'Not found' });
 });
 
-// Guard against malformed JSON and unexpected errors leaking details.
 app.use((error, req, res, next) => {
   if (error && error.type === 'entity.parse.failed') {
     return res.status(400).json({ error: 'Invalid JSON body' });

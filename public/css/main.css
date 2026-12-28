@@ -467,3 +467,19 @@ th, td {
     flex-direction: column;
   }
 }
+
+.badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.7rem; margin-left: 6px; }
+.badge.danger { background: rgba(255,77,109,0.2); color: #ff4d6d; }
+.actions-cell { white-space: nowrap; }
+.actions-cell button { margin-right: 4px; }
+.small-btn.danger-btn { color: #ff4d6d; border-color: rgba(255,77,109,0.4); }
+.totp-row { display: flex; flex-direction: column; gap: 4px; font-size: 0.85rem; color: var(--muted); }
+.totp-row input { padding: 8px 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.12); background: var(--panel-strong); color: var(--text); }
+
+@media (max-width: 640px) {
+  .page-shell { padding: 16px 12px 32px; }
+  .topbar { flex-direction: column; align-items: flex-start; }
+  .game-grid { grid-template-columns: 1fr; }
+  .hero-actions { flex-direction: column; }
+  .primary-btn, .secondary-btn { width: 100%; }
+}
