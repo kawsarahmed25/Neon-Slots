@@ -18,7 +18,7 @@ and Express. It is a play-money arcade: players get virtual credits, spin the
 reels, and reset their balance. There are no deposits, withdrawals, or real
 money.
 
-**Live demo:** [DEMO LINK]
+**Live demo:** https://neon-slots-demo.onrender.com
 
 The demo runs on free hosting. Play-money credits only. The demo data resets
 from time to time, and the first load can take up to 1 minute.
