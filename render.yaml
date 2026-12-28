@@ -1,0 +1,27 @@
+# Render Blueprint for a free Neon Slots demo.
+# Put this folder in a Git repo, then in Render click New > Blueprint.
+# Render reads this file and creates the web service for you.
+#
+# Free plan notes: the service sleeps after 15 idle minutes (wakes in about
+# one minute), and the SQLite file is temporary. Player data resets on restart.
+# That is fine for a demo. Render makes JWT_SECRET for you and asks you for
+# ADMIN_PASS when you apply the Blueprint.
+services:
+  - type: web
+    name: neon-slots-demo
+    runtime: node
+    plan: free
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ADMIN_USER
+        value: admin
+      - key: ADMIN_PASS
+        sync: false
+      - key: TRUST_PROXY
+        value: "1"

@@ -1,6 +1,9 @@
 # Security Notes
 
-## What is already built in
+This game already has security built into the code. This page explains what is
+included and what the buyer must do on their server.
+
+## Built into the code
 
 - **Password safety:** passwords are hashed with bcrypt. New passwords must be
   at least 8 characters.
@@ -21,6 +24,18 @@
 - **Secrets:** the package does not include `.env` or any database file. You
   must create your own `.env` from `.env.example`.
 
+## About WAF, DDoS protection, managed database and audits
+
+These are not code features, so no code package can include them. Here is how
+they are handled:
+
+- **WAF and DDoS protection:** these are hosting services. The free Cloudflare
+  plan gives both. `DEPLOYMENT.md` has the steps.
+- **Managed database:** not needed. The app uses SQLite in one file and works
+  well for a small to medium site. A backup script is included in `deploy/`.
+- **Security audit:** an independent audit is a paid service. It is optional.
+  The code has the protections listed above and the test scripts to check it.
+
 ## What the buyer must do
 
 1. Set a strong, random `JWT_SECRET` (32+ characters) in production.
@@ -30,13 +45,7 @@
 5. Set `NODE_ENV=production` on the live server.
 6. Update dependencies from time to time and re-run the checks.
 
-## What is not included
+## Contact
 
-This package does not include a WAF, DDoS protection, a managed database, or a
-security audit. For a high-traffic public site, put it behind a CDN/WAF and a
-trusted host, and keep regular backups.
-
-## Reporting
-
-Replace this line with the seller's contact for security reports before you
-publish the listing.
+Security reports: Ahmed Tech Zone - ahmedtechzone1@gmail.com
+(WhatsApp: +880 1730-633255).

@@ -53,6 +53,7 @@ A browser-based slot game arcade built with Node.js and Express.
 
 The database file `slots.db` is created and filled with the game list on the
 first start. It is not included in the package, so the buyer starts clean.
+For a live server, follow `DEPLOYMENT.md`.
 
 ## Environment variables
 
@@ -94,6 +95,10 @@ slotEngine.js    Spin logic: reels, paylines, wins, RTP scaling
 gameConfig.js    Game list, paylines, reel strips, paytable, constants
 db.js            SQLite setup, tables, game seeding, admin bootstrap
 test-rtp.js      RTP simulation test
+render.yaml      Render Blueprint for a free demo link
+.node-version    Node.js version used by free hosts
+deploy/          Nginx config, systemd service, backup scripts
+DEPLOYMENT.md    Live server and free demo guide (Nginx, HTTPS, Cloudflare, backups)
 public/          Frontend pages, CSS and JavaScript
   index.html     Lobby with age gate
   login.html     Login and register page
@@ -130,11 +135,10 @@ game's RTP (allowed range 50 to 99), minimum bet, and maximum bet.
 
 ## Deploying on a live server
 
-1. Use a Linux server with Node.js 18+.
-2. Set the production environment variables above.
-3. Run the app behind a reverse proxy (for example Nginx or Caddy) that uses HTTPS.
-4. Set `TRUST_PROXY=1` only if that proxy is trusted, so rate limits read the real client IP.
-5. Keep `slots.db` on a disk that gets regular backups.
+See `DEPLOYMENT.md`. It has ready files in `deploy/` for Nginx, a systemd
+service, and daily backups. It also shows how to add free WAF and DDoS
+protection with the Cloudflare free plan, and how to get a free demo link on
+Render or Railway (`render.yaml` is included).
 
 ## Known limits (please read before listing for sale)
 
@@ -144,7 +148,10 @@ game's RTP (allowed range 50 to 99), minimum bet, and maximum bet.
   the bonus round is not played out in the current game screen.
 - **Rate limits and login lockout** are stored in memory, so they reset when the
   server restarts. For very large traffic, move them to a shared store.
-- **No automated release or cloud config** is included.
+- **No domain or hosting** is included. The buyer must host the app. A free
+demo link can be made on Render or Railway (see `DEPLOYMENT.md`).
+- **WAF, DDoS protection and audits** are not code. WAF/DDoS come from the host
+  (the guide shows the free Cloudflare setup). An audit is a paid service.
 
 ## License
 

@@ -9,7 +9,7 @@ Neon Slots - Play-Money Slot Game Website (Node.js + Express + SQLite), Full Sou
 Complete source code for a browser slot game arcade with 6 games, player
 accounts, an admin panel, and built-in security. Uses virtual play-money credits
 only. No real money, no payment system, no third-party game content. Ready to
-run with Node.js.
+run with Node.js. Live demo available.
 
 ## Full description
 
@@ -17,6 +17,11 @@ Neon Slots is a finished, self-contained slot game website written in Node.js
 and Express. It is a play-money arcade: players get virtual credits, spin the
 reels, and reset their balance. There are no deposits, withdrawals, or real
 money.
+
+**Live demo:** [DEMO LINK]
+
+The demo runs on free hosting. Play-money credits only. The demo data resets
+from time to time, and the first load can take up to 1 minute.
 
 **What you get**
 
@@ -30,6 +35,8 @@ money.
   response headers.
 - RTP simulation test script.
 - Setup, deployment, and security documentation.
+- Deployment helpers: Nginx config, systemd service, daily backup script, and a
+  step-by-step server guide with free Cloudflare WAF/DDoS setup.
 
 **Tech**
 
@@ -40,14 +47,24 @@ Frontend is plain HTML, CSS, and JavaScript. Small footprint and easy to host.
 
 - No real-money payments, wallet, or cash-out.
 - No third-party provider games (such as Jili or PG Soft).
+- No custom domain or hosting plan. The buyer hosts the app on their own
+  server. The demo link is for review only and can be taken down at any time.
+  WAF and DDoS protection are set up at the host (the guide shows the free
+  Cloudflare plan).
+- No security audit is included. That is an optional paid service.
 - No gambling license or regulatory approval. The buyer must follow local law.
 
-**Buyer checklist before you list**
+**Seller checklist before you list**
 
-- Replace `[SELLER NAME]` in `LICENSE.md` with your name.
-- Add your contact in `SECURITY.md`.
+- `LICENSE.md` and `SECURITY.md` already have the seller name and contact
+  (Ahmed Tech Zone).
+- Replace `[DEMO LINK]` with your live demo URL, for example
+  `https://neon-slots-demo.onrender.com` (see `DEPLOYMENT.md` section 10).
 - Set your price and sale terms.
-- Do not include your `.env` file or your own `slots.db` when you hand over files.
+- Do not include your `.env` file, your own `slots.db`, the demo database, or
+  the `.git` folder when you hand over files.
+- Do not put the demo `ADMIN_PASS` in the public listing. Share it only with
+  serious buyers.
 
 ## Tags
 

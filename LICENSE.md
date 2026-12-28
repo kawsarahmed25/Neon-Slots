@@ -1,6 +1,6 @@
 # License and Sale Terms
 
-Copyright (c) 2026 [SELLER NAME]. All rights reserved.
+Copyright (c) 2026 Ahmed Tech Zone. All rights reserved.
 
 This software ("Neon Slots") is the property of the seller named above.
 
@@ -25,4 +25,15 @@ host one copy of the software.
 - The software is a play-money game. It is not approved for real-money gambling.
   The buyer must follow the laws of every country where they operate.
 
-Fill in the seller name, date, and sale price before you publish this listing.
+## Seller contact
+
+- Seller: Ahmed Tech Zone
+- Email: ahmedtechzone1@gmail.com
+- WhatsApp: +880 1730-633255
+
+Before delivery, the seller can add the buyer's name, the sale date, and the
+license type (non-exclusive or exclusive) below:
+
+- Buyer: ____________________
+- Date: ____________________
+- License: non-exclusive / exclusive
