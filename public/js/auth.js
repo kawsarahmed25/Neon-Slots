@@ -115,6 +115,13 @@ function showMessage(element, text, isError = false) {
   element.style.color = isError ? '#ff4d6d' : '#9dff00';
 }
 
+// Register the service worker from an external file so CSP (script-src 'self') stays strict.
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  });
+}
+
 function renderAuthState() {
   const user = getCurrentUser();
   const loginBtn = document.getElementById('navLogin');
